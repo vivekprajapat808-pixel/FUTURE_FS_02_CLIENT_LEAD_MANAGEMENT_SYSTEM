@@ -1,0 +1,9 @@
+RewriteEngine On
+
+RewriteRule ^api/leads/?$ api/leads.php [QSA,L]
+
+RewriteRule ^api/leads/([0-9]+)/status/?$ api/leads.php?id=$1&action=status [QSA,L]
+
+RewriteRule ^api/leads/([0-9]+)/notes/?$ api/leads.php?id=$1&action=notes [QSA,L]
+
+RewriteRule ^api/leads/([0-9]+)/?$ api/leads.php?id=$1 [QSA,L]

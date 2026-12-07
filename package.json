@@ -1,0 +1,15 @@
+{
+  "name": "client-lead-management-system",
+  "version": "1.0.0",
+  "description": "Client Lead Management System - Frontend",
+  "scripts": {
+    "dev": "cd frontend && npm run dev",
+    "dev:frontend": "cd frontend && npm run dev",
+    "install:all": "cd frontend && npm install",
+    "build": "cd frontend && npm run build",
+    "build:frontend": "cd frontend && npm run build"
+  },
+  "keywords": ["crm", "react", "vite", "tailwind"],
+  "author": "Future Interns",
+  "license": "MIT"
+}
