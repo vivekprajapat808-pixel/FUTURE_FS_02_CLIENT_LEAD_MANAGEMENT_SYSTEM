@@ -1,11 +1,79 @@
 <?php
 
+require_once "../config/cors.php";
 require_once "../config/database.php";
 require_once "../config/auth.php";
 
 header("Content-Type: application/json; charset=UTF-8");
 
+function ensureLeadTables(PDO $conn): void
+{
+    if ($conn->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql') {
+        $conn->exec(
+            "CREATE TABLE IF NOT EXISTS leads (
+                id SERIAL PRIMARY KEY,
+                name VARCHAR(100) NOT NULL,
+                email VARCHAR(150) NOT NULL,
+                phone VARCHAR(20) NULL DEFAULT NULL,
+                company VARCHAR(150) NULL DEFAULT NULL,
+                source VARCHAR(50) NULL DEFAULT 'Website',
+                status VARCHAR(30) NULL DEFAULT 'New',
+                value NUMERIC(12, 2) NULL DEFAULT 0.00,
+                created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )"
+        );
+
+        $conn->exec(
+            "CREATE TABLE IF NOT EXISTS lead_notes (
+                id SERIAL PRIMARY KEY,
+                lead_id INTEGER NOT NULL REFERENCES leads(id) ON DELETE CASCADE,
+                content TEXT NOT NULL,
+                admin_name VARCHAR(100) NULL DEFAULT NULL,
+                follow_up_date TIMESTAMP NULL DEFAULT NULL,
+                created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )"
+        );
+
+        $conn->exec(
+            "CREATE INDEX IF NOT EXISTS idx_lead_notes_lead_id ON lead_notes(lead_id)"
+        );
+        return;
+    }
+
+    $conn->exec(
+        "CREATE TABLE IF NOT EXISTS leads (
+            id INT(11) NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            name VARCHAR(100) NOT NULL,
+            email VARCHAR(150) NOT NULL,
+            phone VARCHAR(20) NULL DEFAULT NULL,
+            company VARCHAR(150) NULL DEFAULT NULL,
+            source VARCHAR(50) NULL DEFAULT 'Website',
+            status VARCHAR(30) NULL DEFAULT 'New',
+            value DECIMAL(12, 2) NULL DEFAULT 0.00,
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+    );
+
+    $conn->exec(
+        "CREATE TABLE IF NOT EXISTS lead_notes (
+            id INT(11) NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            lead_id INT(11) NOT NULL,
+            content TEXT NOT NULL,
+            admin_name VARCHAR(100) NULL DEFAULT NULL,
+            follow_up_date DATE NULL DEFAULT NULL,
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            INDEX idx_lead_notes_lead_id (lead_id),
+            CONSTRAINT fk_lead_notes_lead
+                FOREIGN KEY (lead_id) REFERENCES leads(id)
+                ON DELETE CASCADE
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+    );
+}
+
 $authUser = requireAuth($conn);
+ensureLeadTables($conn);
 
 $method = $_SERVER['REQUEST_METHOD'];
 
@@ -121,7 +189,8 @@ try {
             company = ?,
             source = ?,
             status = ?,
-            value = ?
+            value = ?,
+            updated_at = CURRENT_TIMESTAMP
             WHERE id = ?"
         );
 

@@ -1,6 +1,11 @@
 // API service: Leads and authentication/profile are stored in the PHP + MySQL backend.
 
-const API_BASE_URL = '/api';
+const rawApiBase = (import.meta.env.VITE_API_BASE_URL || '').trim();
+const API_BASE_URL = !rawApiBase
+  ? '/api'
+  : rawApiBase.startsWith('http') || rawApiBase.startsWith('/')
+    ? rawApiBase.replace(/\/+$/, '')
+    : `https://${rawApiBase.replace(/\/+$/, '')}/api`;
 
 const createHttpError = (status, message, data = {}) => {
   const err = new Error(message || 'Request failed');
