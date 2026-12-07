@@ -14,7 +14,7 @@ try {
 
         $dsn = $scheme === 'mysql'
             ? "mysql:host=$host;port=$port;dbname=$dbname;charset=utf8mb4"
-            : "pgsql:host=$host;port=$port;dbname=$dbname;sslmode=require";
+            : "pgsql:host=$host;port=$port;dbname=$dbname;sslmode=prefer";
 
         $conn = new PDO($dsn, $username, $password, [
             PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
