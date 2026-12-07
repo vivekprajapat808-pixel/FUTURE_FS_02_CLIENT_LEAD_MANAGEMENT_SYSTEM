@@ -1,5 +1,16 @@
 RewriteEngine On
 
+# Preserve Authorization header for PHP when routed through mod_rewrite
+RewriteCond %{HTTP:Authorization} .
+RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
+RewriteRule ^api/auth/register/?$ api/auth.php?action=register [QSA,L]
+RewriteRule ^api/auth/login/?$ api/auth.php?action=login [QSA,L]
+RewriteRule ^api/auth/logout/?$ api/auth.php?action=logout [QSA,L]
+RewriteRule ^api/auth/me/?$ api/auth.php?action=me [QSA,L]
+RewriteRule ^api/auth/profile/?$ api/auth.php?action=profile [QSA,L]
+RewriteRule ^api/auth/password/?$ api/auth.php?action=password [QSA,L]
+
 RewriteRule ^api/leads/?$ api/leads.php [QSA,L]
 
 RewriteRule ^api/leads/([0-9]+)/status/?$ api/leads.php?id=$1&action=status [QSA,L]

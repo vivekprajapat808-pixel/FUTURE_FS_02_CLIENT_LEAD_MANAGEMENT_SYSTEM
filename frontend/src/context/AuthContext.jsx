@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import { loginUser, registerUser, getMe } from '../utils/api';
+import { loginUser, registerUser, logoutUser, getMe } from '../utils/api';
 import toast from 'react-hot-toast';
 
 const AuthContext = createContext();
@@ -27,6 +27,7 @@ export const AuthProvider = ({ children }) => {
         .then((res) => {
           // Token is valid: update user from server response
           setUser(res.data.user);
+          localStorage.setItem('crm_user', JSON.stringify(res.data.user));
           setLoading(false);
         })
         .catch(() => {
@@ -61,6 +62,10 @@ export const AuthProvider = ({ children }) => {
   };
 
   const logout = useCallback(() => {
+    const token = localStorage.getItem('crm_token');
+    if (token) {
+      logoutUser().catch(() => {});
+    }
     localStorage.removeItem('crm_token');
     localStorage.removeItem('crm_user');
     setUser(null);

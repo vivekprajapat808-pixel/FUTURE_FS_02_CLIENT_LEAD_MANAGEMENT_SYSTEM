@@ -1,6 +1,4 @@
-// API service: Leads are stored in the PHP + MySQL backend.
-// Authentication/profile are kept local for now because the current PHP backend
-// does not yet contain auth endpoints.
+// API service: Leads and authentication/profile are stored in the PHP + MySQL backend.
 
 const API_BASE_URL = '/api';
 
@@ -10,26 +8,13 @@ const createHttpError = (status, message, data = {}) => {
   return err;
 };
 
-const readUsers = () => {
-  try {
-    const parsed = JSON.parse(localStorage.getItem('crm_users') || '[]');
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-};
-const writeUsers = (users) => localStorage.setItem('crm_users', JSON.stringify(users));
-const sanitizeUser = ({ password, ...rest }) => rest;
-const getCurrentStoredUser = () => {
-  try { return JSON.parse(localStorage.getItem('crm_user') || 'null'); }
-  catch { return null; }
-};
-
 async function request(path, options = {}) {
+  const token = localStorage.getItem('crm_token');
   const response = await fetch(`${API_BASE_URL}${path}`, {
     ...options,
     headers: {
       ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
       Accept: 'application/json',
       ...options.headers,
     },
@@ -80,49 +65,49 @@ const toLeadPayload = (data = {}) => ({
   value: Number(data.value) || 0,
 });
 
-// Auth remains local until PHP auth APIs are added.
+// Auth & Profile: backed by PHP + MySQL endpoints.
 export const loginUser = async ({ email, password }) => {
-  const match = readUsers().find((u) => u.email === email && u.password === password);
-  if (!match) throw createHttpError(401, 'Invalid email or password. If this is your first time, create an account.');
-  const user = { ...sanitizeUser(match), lastLogin: new Date().toISOString() };
-  return { data: { success: true, token: `local-token-${match.id}`, user } };
+  const payload = await request('/auth/login', {
+    method: 'POST',
+    body: JSON.stringify({ email, password }),
+  });
+  return { data: payload };
 };
 
-export const registerUser = async ({ name, email, password, role = 'admin' }) => {
-  const users = readUsers();
-  if (users.some((u) => u.email === email)) throw createHttpError(400, 'User already exists with this email');
-  const newUser = { id: `user-${Date.now()}`, name, email, password, role };
-  users.push(newUser);
-  writeUsers(users);
-  return { data: { success: true, token: `local-token-${newUser.id}`, user: sanitizeUser(newUser) } };
+export const registerUser = async ({ name, email, password }) => {
+  const payload = await request('/auth/register', {
+    method: 'POST',
+    body: JSON.stringify({ name, email, password }),
+  });
+  return { data: payload };
+};
+
+export const logoutUser = async () => {
+  const payload = await request('/auth/logout', { method: 'POST' });
+  return { data: payload };
 };
 
 export const getMe = async () => {
   const token = localStorage.getItem('crm_token');
-  const user = getCurrentStoredUser();
-  if (!token || !user) throw createHttpError(401, 'Not authorized');
-  return { data: { success: true, user } };
+  if (!token) throw createHttpError(401, 'Not authorized');
+  const payload = await request('/auth/me');
+  return { data: payload };
 };
 
 export const updateProfile = async ({ name, email }) => {
-  const current = getCurrentStoredUser();
-  const users = readUsers();
-  const idx = users.findIndex((u) => u.id === current?.id);
-  if (idx < 0) throw createHttpError(404, 'User not found');
-  users[idx] = { ...users[idx], name, email };
-  writeUsers(users);
-  return { data: { success: true, user: sanitizeUser(users[idx]) } };
+  const payload = await request('/auth/profile', {
+    method: 'PUT',
+    body: JSON.stringify({ name, email }),
+  });
+  return { data: payload };
 };
 
 export const updatePassword = async ({ currentPassword, newPassword }) => {
-  const current = getCurrentStoredUser();
-  const users = readUsers();
-  const idx = users.findIndex((u) => u.id === current?.id);
-  if (idx < 0) throw createHttpError(404, 'User not found');
-  if (users[idx].password !== currentPassword) throw createHttpError(400, 'Current password is incorrect');
-  users[idx] = { ...users[idx], password: newPassword };
-  writeUsers(users);
-  return { data: { success: true, message: 'Password updated successfully' } };
+  const payload = await request('/auth/password', {
+    method: 'PUT',
+    body: JSON.stringify({ currentPassword, newPassword }),
+  });
+  return { data: payload };
 };
 
 // Leads: PHP endpoint returns { items, total } for list and { lead } for detail.

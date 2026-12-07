@@ -7,7 +7,7 @@ import Spinner from '../components/common/Spinner';
 
 export default function LoginPage() {
   const [isRegister, setIsRegister] = useState(false);
-  const [form, setForm] = useState({ name: '', email: '', password: '' });
+  const [form, setForm] = useState({ name: '', email: '', password: '', confirmPassword: '' });
   const [showPwd, setShowPwd] = useState(false);
   const [loading, setLoading] = useState(false);
   const { login, register, user } = useAuth();
@@ -17,8 +17,23 @@ export default function LoginPage() {
     return <Navigate to="/dashboard" replace />;
   }
 
+  const handleModeToggle = () => {
+    setIsRegister((prev) => !prev);
+    setForm((prev) => ({ ...prev, password: '', confirmPassword: '' }));
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (isRegister) {
+      if (form.password.length < 6) {
+        toast.error('Password must be at least 6 characters');
+        return;
+      }
+      if (form.password !== form.confirmPassword) {
+        toast.error('Passwords do not match');
+        return;
+      }
+    }
     setLoading(true);
     try {
       if (isRegister) {
@@ -72,7 +87,7 @@ export default function LoginPage() {
               </div>
             )}
             <div>
-              <label className="block text-sm font-medium text-gray-300 mb-1.5">Email address</label>
+              <label className="block text-sm font-medium text-lavender-200 mb-1.5">Email address</label>
               <input
                 type="email"
                 value={form.email}
@@ -90,6 +105,7 @@ export default function LoginPage() {
                   value={form.password}
                   onChange={(e) => setForm({ ...form, password: e.target.value })}
                   placeholder="••••••••"
+                  minLength={isRegister ? 6 : undefined}
                   required
                   className="w-full px-4 py-3 bg-lavender-800/80 border border-lavender-300/25 rounded-xl text-lavender-50 placeholder-lavender-300/60 focus:outline-none focus:ring-2 focus:ring-lavender-400 focus:border-transparent pr-12 transition-all"
                 />
@@ -97,7 +113,24 @@ export default function LoginPage() {
                   {showPwd ? <EyeOff size={18} /> : <Eye size={18} />}
                 </button>
               </div>
+              {isRegister && (
+                <p className="text-xs text-lavender-300/80 mt-1">Must be at least 6 characters.</p>
+              )}
             </div>
+            {isRegister && (
+              <div>
+                <label className="block text-sm font-medium text-lavender-200 mb-1.5">Confirm Password</label>
+                <input
+                  type={showPwd ? 'text' : 'password'}
+                  value={form.confirmPassword}
+                  onChange={(e) => setForm({ ...form, confirmPassword: e.target.value })}
+                  placeholder="••••••••"
+                  minLength={6}
+                  required
+                  className="w-full px-4 py-3 bg-lavender-800/80 border border-lavender-300/25 rounded-xl text-lavender-50 placeholder-lavender-300/60 focus:outline-none focus:ring-2 focus:ring-lavender-400 focus:border-transparent transition-all"
+                />
+              </div>
+            )}
             <button type="submit" disabled={loading} className="w-full py-3 bg-gradient-to-r from-lavender-600 to-rose-600 hover:from-lavender-500 hover:to-rose-500 disabled:opacity-60 text-white font-semibold rounded-xl transition-all duration-200 flex items-center justify-center gap-2 shadow-lg shadow-rose-500/25 mt-2">
               {loading ? <><Spinner size="sm" /><span>{isRegister ? 'Creating account...' : 'Signing in...'}</span></> : (isRegister ? 'Create Account' : 'Sign In')}
             </button>
@@ -106,7 +139,7 @@ export default function LoginPage() {
           <div className="mt-5 text-center">
             <button
               type="button"
-              onClick={() => setIsRegister((prev) => !prev)}
+              onClick={handleModeToggle}
               className="text-sm text-lavender-300 hover:text-lavender-100 transition-colors"
             >
               {isRegister ? 'Already have an account? Sign in' : "Don't have an account? Create one"}

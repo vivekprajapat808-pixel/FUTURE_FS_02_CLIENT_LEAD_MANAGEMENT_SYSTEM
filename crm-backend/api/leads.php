@@ -1,8 +1,11 @@
 <?php
 
 require_once "../config/database.php";
+require_once "../config/auth.php";
 
 header("Content-Type: application/json; charset=UTF-8");
+
+$authUser = requireAuth($conn);
 
 $method = $_SERVER['REQUEST_METHOD'];
 
@@ -196,6 +199,7 @@ try {
     elseif ($method === "POST" && $id > 0 && $action === "notes") {
 
         $note = trim($input['note'] ?? '');
+        $followUpDate = !empty($input['follow_up_date']) ? $input['follow_up_date'] : null;
 
         if ($note === '') {
             http_response_code(422);
@@ -204,11 +208,11 @@ try {
         }
 
         $stmt = $conn->prepare(
-            "INSERT INTO lead_notes (lead_id, content)
-            VALUES (?, ?)"
+            "INSERT INTO lead_notes (lead_id, content, admin_name, follow_up_date)
+            VALUES (?, ?, ?, ?)"
         );
 
-        $stmt->execute([$id, $note]);
+        $stmt->execute([$id, $note, $authUser['name'], $followUpDate]);
 
         $noteId = $conn->lastInsertId();
 
